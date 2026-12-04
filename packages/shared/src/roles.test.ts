@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { puede, puedeVerModulo, MODULOS, ROLES } from "./roles";
+import { puede, puedeVerModulo, MODULOS, PERMISOS, ROLES } from "./roles";
 
 describe("puede", () => {
   it("admin puede administrar el catálogo", () => {
@@ -17,6 +17,13 @@ describe("puede", () => {
   it("logistica (solo lectura) no puede escribir nada", () => {
     expect(puede(ROLES.LOGISTICA, "productoEscritura")).toBe(false);
     expect(puede(ROLES.LOGISTICA, "documentoEscritura")).toBe(false);
+  });
+
+  it("consulta (solo visualización de mantenimiento y reportes) no tiene ningún permiso de escritura", () => {
+    expect(ROLES.CONSULTA).toBe("consulta");
+    for (const permiso of Object.keys(PERMISOS) as (keyof typeof PERMISOS)[]) {
+      expect(puede(ROLES.CONSULTA, permiso)).toBe(false);
+    }
   });
 
   it("dar de baja un producto con historial es solo de admin", () => {

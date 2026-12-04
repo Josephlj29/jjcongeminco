@@ -6,6 +6,9 @@ export const ROLES = {
   ALMACENERO: "almacenero",
   // Solo visualización (stock/movimientos/reportes). No escribe: no figura en PERMISOS.
   LOGISTICA: "logistica",
+  // Solo visualización de mantenimiento (OT + PDF) y reportes (con descarga).
+  // No escribe: no figura en PERMISOS ni en las políticas de escritura de la BD.
+  CONSULTA: "consulta",
 } as const;
 
 export type RoleCode = (typeof ROLES)[keyof typeof ROLES];
