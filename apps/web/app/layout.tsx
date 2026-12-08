@@ -62,7 +62,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <Providers>
           {children}
-          <Toaster richColors position="top-right" />
+          {/* 4500 ms: medio segundo más que el default de Sonner (4000) para leer mensajes largos. */}
+          <Toaster richColors position="top-right" duration={4500} />
         </Providers>
       </body>
     </html>
