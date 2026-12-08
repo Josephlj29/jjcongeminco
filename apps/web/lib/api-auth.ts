@@ -8,17 +8,9 @@
  */
 import { NextResponse } from "next/server";
 import { obtenerUsuario } from "@/lib/supabase/server";
-import type { RoleCode } from "@congeminco/shared";
+import type { ContextoUsuario } from "@/lib/contexto-usuario";
 
-export interface UsuarioRequest {
-  id: string;
-  email: string | null;
-  nombreCompleto: string | null;
-  rol: RoleCode;
-  modulos: string[];
-  /** Almacenes de los que puede descontar en una OT; null = sin restricción. */
-  ubicacionesConsumo: string[] | null;
-}
+export type UsuarioRequest = ContextoUsuario;
 
 /**
  * Valida la sesión y retorna el usuario autenticado.

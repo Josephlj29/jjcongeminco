@@ -6,6 +6,11 @@
  * Server Components reciban siempre un token válido.
  *
  * Rutas públicas: /login y las rutas de API (las API se autentican internamente).
+ *
+ * /api queda FUERA del matcher: cada Route Handler ya valida la sesión con
+ * obtenerUsuario(), y el cliente de Supabase del handler refresca el token si
+ * venció. Pasarlo también por acá duplicaba una llamada al servidor de Auth en
+ * cada request, y el Worker de Cloudflare (plan gratuito) corta a los 10 ms de CPU.
  */
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -45,7 +50,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Excluir archivos estáticos y rutas de Next internals
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Excluir /api (se autentica sola), archivos estáticos y rutas de Next internals
+    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

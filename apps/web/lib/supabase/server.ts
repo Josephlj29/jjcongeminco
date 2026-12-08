@@ -9,6 +9,7 @@
  */
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { mapearContextoUsuario, type ContextoUsuario } from "@/lib/contexto-usuario";
 
 type CookieParaSetear = { name: string; value: string; options: CookieOptions };
 
@@ -41,59 +42,23 @@ export async function crearClienteServidor() {
 /**
  * obtenerUsuario()
  *
- * Valida la sesión del usuario y carga su rol desde seg.T_Usuario JOIN seg.T_Rol.
- * Lanza un error si no hay sesión o si el usuario está inactivo.
+ * Valida la sesión y carga el contexto del usuario (rol, módulos, almacenes de
+ * consumo) en UNA sola llamada: seg.FnContextoUsuario (migración 0090).
  *
- * GOTCHA: usar .schema("seg") porque T_Usuario y T_Rol viven en ese esquema.
+ * Por qué no hay auth.getUser(): el Worker de Cloudflare (plan gratuito) corta
+ * las peticiones que pasan de 10 ms de CPU, y cada llamada a Supabase cuesta
+ * CPU. Antes eran 4 por request (getUser + T_Usuario + 2 RPC). La validación no
+ * se pierde: PostgREST verifica la firma y el vencimiento del JWT antes de
+ * ejecutar la función, y auth.uid() sale de ese token. Token inválido → error
+ * 401 de PostgREST → se lanza. Sin sesión o usuario inactivo → NULL → se lanza.
+ *
+ * Diferencia con getUser(): un token ya emitido sigue valiendo hasta que vence
+ * (1 h por defecto) aunque se cierre la sesión en otro lado. La desactivación del
+ * usuario sí corta al instante, porque la función filtra Estado = TRUE.
  */
-export async function obtenerUsuario() {
+export async function obtenerUsuario(): Promise<ContextoUsuario> {
   const supabase = await crearClienteServidor();
-
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !authData.user) {
-    throw new Error("Sin sesión activa");
-  }
-
-  const { data: usuarioData, error: usuarioError } = await supabase
-    .schema("seg")
-    .from("T_Usuario")
-    .select(`Id, NombreCompleto, Estado, T_Rol!inner(Codigo)`)
-    .eq("Id", authData.user.id)
-    .eq("Estado", true)
-    .single();
-
-  if (usuarioError || !usuarioData) {
-    throw new Error("Usuario no encontrado o inactivo");
-  }
-
-  // Módulos del rol: fuente de verdad en seg.T_RolModulo (RBAC configurable).
-  const { data: modulosData } = await supabase.schema("seg").rpc("FnModulosUsuario");
-  // Almacenes de consumo de OT del rol (seg.T_RolUbicacionConsumo). NULL = sin restricción.
-  const { data: ubicacionesConsumoData, error: ubicacionesConsumoError } = await supabase
-    .schema("seg")
-    .rpc("FnUbicacionesConsumoUsuario");
-  // Si la RPC falla, `data` llega null, y acá null significa "sin restricción":
-  // el filtro se abre solo, en silencio. Pasó de verdad — la 0081 estuvo cuatro
-  // días sin aplicar y el selector ofrecía todos los almacenes sin que nadie lo
-  // viera. No se lanza porque obtenerUsuario() se atrapa arriba y termina en 401
-  // "sesión expirada" o en redirect a /login: mentiría sobre la causa y echaría
-  // a todos. Quien autoriza de verdad es FnGuardarRepuestosOrdenMantenimiento
-  // (42501); esto solo decide qué almacenes ofrece el selector.
-  if (ubicacionesConsumoError) {
-    console.error(
-      "No se pudieron leer los almacenes de consumo del rol (¿falta aplicar la migración 0081?):",
-      ubicacionesConsumoError.message,
-    );
-  }
-
-  return {
-    id: authData.user.id,
-    email: authData.user.email ?? null,
-    nombreCompleto: usuarioData.NombreCompleto as string | null,
-    rol: (usuarioData.T_Rol as unknown as { Codigo: string })
-      .Codigo as import("@congeminco/shared").RoleCode,
-    modulos: (modulosData as string[] | null) ?? [],
-    ubicacionesConsumo: (ubicacionesConsumoData as string[] | null) ?? null,
-  };
+  const { data, error } = await supabase.schema("seg").rpc("FnContextoUsuario");
+  if (error) throw new Error("Sin sesión activa");
+  return mapearContextoUsuario(data);
 }
