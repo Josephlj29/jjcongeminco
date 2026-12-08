@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ActualizarProveedor, CrearProveedor, Proveedor } from "@congeminco/shared";
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 export function useProveedores() {
   return useQuery({
     queryKey: ["proveedores"],
     queryFn: async () => {
       const res = await fetch("/api/proveedores");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar proveedores`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar proveedores`));
       return res.json() as Promise<Proveedor[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -24,7 +25,7 @@ export function useCrearProveedor() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Proveedor>;
     },
@@ -47,7 +48,7 @@ export function useActualizarProveedor() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Proveedor>;
     },
@@ -65,7 +66,7 @@ export function useEliminarProveedor() {
       const res = await fetch(`/api/proveedores/${id}`, { method: "DELETE" });
       if (!res.ok && res.status !== 204) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => {

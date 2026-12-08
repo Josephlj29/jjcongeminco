@@ -8,6 +8,7 @@
  * Esto permite activarlo únicamente cuando el modal de eliminación está abierto.
  */
 import { useQuery } from "@tanstack/react-query";
+import { mensajeDeError } from "@/lib/leer-error";
 
 /** Shape del JSONB que devuelve inv.FnContarDependencias */
 export interface DependenciasResult {
@@ -29,7 +30,7 @@ async function fetchDependencias(entidad: string, id: string): Promise<Dependenc
   const res = await fetch(`/api/dependencias/${entidad}/${id}`);
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `Error ${res.status} al verificar dependencias`);
+    throw new Error(mensajeDeError(res.status, body, `Error ${res.status} al verificar dependencias`));
   }
   return res.json() as Promise<DependenciasResult>;
 }

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { puede, type PERMISOS, type RoleCode } from "@congeminco/shared";
+import { leerError } from "@/lib/leer-error";
 
 /** Respuesta de GET /api/yo. */
 export interface Yo {
@@ -22,7 +23,7 @@ export function useYo() {
     queryKey: ["yo"],
     queryFn: async () => {
       const res = await fetch("/api/yo");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar el usuario`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar el usuario`));
       return res.json() as Promise<Yo>;
     },
     staleTime: 1000 * 60 * 5,

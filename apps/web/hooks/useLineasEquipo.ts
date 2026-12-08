@@ -11,17 +11,13 @@ import type {
   CrearLineaEquipo,
   LineaEquipo,
 } from "@congeminco/shared";
+import { leerError } from "@/lib/leer-error";
 
 /* Lo que devuelve el GET: la fila sin los campos de auditoría. */
 export type LineaEquipoFila = Pick<
   LineaEquipo,
   "Id" | "Codigo" | "Nombre" | "Descripcion" | "Orden"
 >;
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
-}
 
 /* Una línea nueva (o renombrada) cambia lo que muestra el maestro de tipos:
    hay que invalidar los dos. */
@@ -35,7 +31,7 @@ export function useLineasEquipo() {
     queryKey: ["lineas-equipo"],
     queryFn: async () => {
       const res = await fetch("/api/lineas-equipo");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar líneas de equipo`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar líneas de equipo`));
       return res.json() as Promise<LineaEquipoFila[]>;
     },
     staleTime: 1000 * 60 * 5,

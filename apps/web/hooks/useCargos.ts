@@ -1,17 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Cargo, CrearCargo, ActualizarCargo } from "@congeminco/shared";
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
-}
+import { leerError } from "@/lib/leer-error";
 
 export function useCargos() {
   return useQuery({
     queryKey: ["cargos"],
     queryFn: async () => {
       const res = await fetch("/api/cargos");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar cargos`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar cargos`));
       return res.json() as Promise<Cargo[]>;
     },
     staleTime: 1000 * 60 * 5,

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CrearCategoria, ActualizarCategoria } from "@congeminco/shared";
+import { leerError } from "@/lib/leer-error";
 
 /* Fila del maestro de categorías: incluye el nombre de la familia padre (por Id). */
 export interface CategoriaMaestro {
@@ -9,11 +10,6 @@ export interface CategoriaMaestro {
   Nombre: string;
   Descripcion: string | null;
   NombreCategoriaPadre: string | null;
-}
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
 }
 
 /* Invalida el maestro y el catálogo (el select de categorías en el form de productos). */
@@ -27,7 +23,7 @@ export function useCategoriasMaestro() {
     queryKey: ["categorias", "maestro"],
     queryFn: async () => {
       const res = await fetch("/api/categorias");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar categorías`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar categorías`));
       return res.json() as Promise<CategoriaMaestro[]>;
     },
     staleTime: 1000 * 60 * 5,

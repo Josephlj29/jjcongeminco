@@ -5,18 +5,14 @@ import type {
   CrearTipoEquipo,
   TipoEquipo,
 } from "@congeminco/shared";
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
-}
+import { leerError } from "@/lib/leer-error";
 
 export function useTiposEquipo() {
   return useQuery({
     queryKey: ["tipos-equipo"],
     queryFn: async () => {
       const res = await fetch("/api/tipos-equipo");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar tipos de equipo`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar tipos de equipo`));
       return res.json() as Promise<TipoEquipo[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -72,7 +68,7 @@ export function useAsociacionesTiposEquipo() {
     queryKey: ["tipos-equipo", "asociaciones"],
     queryFn: async () => {
       const res = await fetch("/api/tipos-equipo/asociaciones");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar asociaciones`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar asociaciones`));
       return res.json() as Promise<AsociacionProductoTipoEquipo[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -93,7 +89,7 @@ export function useAsociacionesProducto(idProducto: string | null) {
     staleTime: 1000 * 60 * 5,
     queryFn: async () => {
       const res = await fetch(`/api/tipos-equipo/asociaciones?idProducto=${idProducto}`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar asociaciones`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar asociaciones`));
       return res.json() as Promise<AsociacionProductoTipoEquipo[]>;
     },
   });

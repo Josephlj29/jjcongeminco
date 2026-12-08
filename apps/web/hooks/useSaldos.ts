@@ -5,11 +5,12 @@ import type {
   ProductoStockConsolidado,
   SaldoPorUbicacion,
 } from "@congeminco/shared";
+import { leerError } from "@/lib/leer-error";
 
 async function fetchSaldos(bajoMinimo?: boolean): Promise<ProductoStockConsolidado[]> {
   const url = bajoMinimo ? "/api/saldos?bajoMinimo=true" : "/api/saldos";
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Error ${res.status} al cargar saldos`);
+  if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar saldos`));
   return res.json();
 }
 
@@ -69,7 +70,7 @@ export function useSaldosPaginados(filtros: FiltrosSaldos) {
       if (bajoMinimo) params.set("bajoMinimo", "true");
 
       const res = await fetch(`/api/saldos?${params.toString()}`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar saldos`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar saldos`));
       return res.json() as Promise<PaginaSaldos>;
     },
   });
@@ -82,7 +83,7 @@ export function useFacetasCategoria() {
     staleTime: 1000 * 60 * 5,
     queryFn: async () => {
       const res = await fetch("/api/saldos?facetas=true");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar categorías`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar categorías`));
       return res.json() as Promise<FacetaCategoria[]>;
     },
   });
@@ -95,7 +96,7 @@ export function useSaldosPorUbicacion(idProducto: string | null, habilitado = tr
     enabled: habilitado && !!idProducto,
     queryFn: async () => {
       const res = await fetch(`/api/saldos?porUbicacion=true&idProducto=${idProducto}`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar saldos por ubicación`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar saldos por ubicación`));
       return res.json() as Promise<SaldoPorUbicacion[]>;
     },
   });

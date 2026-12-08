@@ -120,6 +120,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fechaCorta, hoyLima } from "@/lib/format";
 import { CeldaRegistroMovimiento } from "@/components/CeldaRegistroMovimiento";
 import { armarSku } from "@/lib/sku";
+import { leerError } from "@/lib/leer-error";
 
 /* ─── Tipo para producto de la vista consolidada ─── */
 interface ProductoConsolidado {
@@ -383,7 +384,7 @@ function DialogProducto({
               });
               if (!res.ok) {
                 orden -= 1;
-                throw new Error(`Error ${res.status}`);
+                throw new Error(await leerError(res, `Error ${res.status}`));
               }
             } catch {
               fallidas += 1;

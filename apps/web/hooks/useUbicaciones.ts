@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ActualizarUbicacion, CrearUbicacion, Ubicacion } from "@congeminco/shared";
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 export function useUbicaciones() {
   return useQuery({
     queryKey: ["ubicaciones"],
     queryFn: async () => {
       const res = await fetch("/api/ubicaciones");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar ubicaciones`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar ubicaciones`));
       return res.json() as Promise<Ubicacion[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -24,7 +25,7 @@ export function useCrearUbicacion() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Ubicacion>;
     },
@@ -47,7 +48,7 @@ export function useActualizarUbicacion() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Ubicacion>;
     },
@@ -65,7 +66,7 @@ export function useEliminarUbicacion() {
       const res = await fetch(`/api/ubicaciones/${id}`, { method: "DELETE" });
       if (!res.ok && res.status !== 204) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => {

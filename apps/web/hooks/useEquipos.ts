@@ -7,13 +7,14 @@ import type {
   Equipo,
   Vehiculo,
 } from "@congeminco/shared";
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 export function useEquipos() {
   return useQuery({
     queryKey: ["equipos"],
     queryFn: async () => {
       const res = await fetch("/api/equipos");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar equipos`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar equipos`));
       return res.json() as Promise<Equipo[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -25,7 +26,7 @@ export function useVehiculos() {
     queryKey: ["vehiculos"],
     queryFn: async () => {
       const res = await fetch("/api/vehiculos");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar vehículos`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar vehículos`));
       return res.json() as Promise<Vehiculo[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -43,7 +44,7 @@ export function useCrearEquipo() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Equipo>;
     },
@@ -64,7 +65,7 @@ export function useCrearVehiculo() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Vehiculo>;
     },
@@ -85,7 +86,7 @@ export function useActualizarEquipo() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Equipo>;
     },
@@ -106,7 +107,7 @@ export function useActualizarVehiculo() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<Vehiculo>;
     },
@@ -123,7 +124,7 @@ export function useEliminarEquipo() {
       const res = await fetch(`/api/equipos/${id}`, { method: "DELETE" });
       if (!res.ok && res.status !== 204) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => {
@@ -139,7 +140,7 @@ export function useEliminarVehiculo() {
       const res = await fetch(`/api/vehiculos/${id}`, { method: "DELETE" });
       if (!res.ok && res.status !== 204) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => {

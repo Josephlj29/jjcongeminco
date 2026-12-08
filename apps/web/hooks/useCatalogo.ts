@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Categoria, Ubicacion } from "@congeminco/shared";
+import { leerError } from "@/lib/leer-error";
 
 /* Tipos locales para recursos de catálogo sin modelo en @congeminco/shared */
 export interface UnidadMedida {
@@ -15,7 +16,7 @@ export interface Proveedor {
 
 async function fetchCatalogo<T>(recurso: string): Promise<T> {
   const res = await fetch(`/api/catalogo/${recurso}`);
-  if (!res.ok) throw new Error(`Error ${res.status} al cargar ${recurso}`);
+  if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar ${recurso}`));
   return res.json();
 }
 

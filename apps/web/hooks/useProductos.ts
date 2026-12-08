@@ -6,6 +6,7 @@ import type {
   ProductoConDetalle,
 } from "@congeminco/shared";
 import type { ProductoSimilar } from "@/lib/productos-similares";
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 /* Tipo para la vista consolidada de stock */
 export interface ProductoConsolidado {
@@ -47,7 +48,7 @@ export async function buscarProductosSimilares(params: {
   const res = await fetch(`/api/productos/similares?${sp.toString()}`);
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `Error ${res.status}`);
+    throw new Error(mensajeDeError(res.status, body));
   }
   return res.json() as Promise<ProductoSimilar[]>;
 }
@@ -67,7 +68,7 @@ async function fetchProductos(params: ProductosParams): Promise<ProductoConsolid
 
   const qs = sp.toString();
   const res = await fetch(`/api/productos${qs ? `?${qs}` : ""}`);
-  if (!res.ok) throw new Error(`Error ${res.status} al cargar productos`);
+  if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar productos`));
   return res.json();
 }
 
@@ -85,7 +86,7 @@ export function useProductoDetalle(id: string | null) {
     enabled: !!id,
     queryFn: async () => {
       const res = await fetch(`/api/productos/${id}`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar el producto`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar el producto`));
       return res.json() as Promise<ProductoConDetalle>;
     },
   });
@@ -109,7 +110,7 @@ export function useCrearProducto() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<{ Id: string }>;
     },
@@ -129,7 +130,7 @@ export function useEditarProducto() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<{ Id: string }>;
     },
@@ -151,7 +152,7 @@ export function useActualizarProducto() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json();
     },
@@ -173,7 +174,7 @@ export function useDarDeBajaProducto() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => invalidarProducto(qc),
@@ -187,7 +188,7 @@ export function useReactivarProducto() {
       const res = await fetch(`/api/productos/${id}/baja`, { method: "DELETE" });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => invalidarProducto(qc),
@@ -202,7 +203,7 @@ export function useEliminarProducto() {
       if (!res.ok && res.status !== 204) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         // 409: el servidor detectó dependencias (race condition entre el check del modal y el submit)
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
     },
     onSuccess: () => {

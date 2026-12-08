@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CrearImagenProducto, ProductoImagen } from "@congeminco/shared";
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 export function useImagenesProducto(idProducto: string | null) {
   return useQuery({
     queryKey: ["imagenes", idProducto],
     queryFn: async () => {
       const res = await fetch(`/api/productos/${idProducto}/imagenes`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar imágenes`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar imágenes`));
       return res.json() as Promise<ProductoImagen[]>;
     },
     enabled: !!idProducto,
@@ -24,7 +25,7 @@ export function useCrearImagenProducto(idProducto: string) {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json();
     },
@@ -42,7 +43,7 @@ export function useEliminarImagenProducto(idProducto: string) {
         method: "DELETE",
       });
       if (!res.ok && res.status !== 204) {
-        throw new Error(`Error ${res.status} al eliminar imagen`);
+        throw new Error(await leerError(res, `Error ${res.status} al eliminar imagen`));
       }
     },
     onSuccess: () => {

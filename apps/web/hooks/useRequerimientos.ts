@@ -6,11 +6,7 @@ import type {
   RequerimientoConDetalle,
   SituacionRequerimiento,
 } from "@congeminco/shared";
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
-}
+import { leerError, mensajeDeError } from "@/lib/leer-error";
 
 export interface RequerimientoResumen {
   Id: string;
@@ -33,7 +29,7 @@ export function useRequerimientos(
     queryKey: ["requerimientos", opts.limit ?? null, opts.situacion ?? null],
     queryFn: async () => {
       const res = await fetch(`/api/requerimientos${qs ? `?${qs}` : ""}`);
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar requerimientos`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar requerimientos`));
       return res.json() as Promise<RequerimientoResumen[]>;
     },
   });
@@ -50,7 +46,7 @@ export function useCrearRequerimiento() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
+        throw new Error(mensajeDeError(res.status, body));
       }
       return res.json() as Promise<{ Id: string }>;
     },

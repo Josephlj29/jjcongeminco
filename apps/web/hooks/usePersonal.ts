@@ -5,18 +5,14 @@ import type {
   ActualizarPersonal,
   UsuarioAcceso,
 } from "@congeminco/shared";
-
-async function leerError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Error ${res.status}`;
-}
+import { leerError } from "@/lib/leer-error";
 
 export function usePersonal() {
   return useQuery({
     queryKey: ["personal"],
     queryFn: async () => {
       const res = await fetch("/api/personal");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar personal`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar personal`));
       return res.json() as Promise<PersonalConDetalle[]>;
     },
     staleTime: 1000 * 60 * 5,
@@ -30,7 +26,7 @@ export function useUsuariosAcceso(habilitado = true) {
     enabled: habilitado,
     queryFn: async () => {
       const res = await fetch("/api/usuarios");
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar usuarios`);
+      if (!res.ok) throw new Error(await leerError(res, `Error ${res.status} al cargar usuarios`));
       return res.json() as Promise<UsuarioAcceso[]>;
     },
     staleTime: 1000 * 60 * 5,
